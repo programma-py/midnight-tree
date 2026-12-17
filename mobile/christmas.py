@@ -1,4 +1,4 @@
-"""ツリーの消灯時間  /  Pyxel Cube 3.0.8"""
+"""ツリーのひみつ  /  Pyxel Cube 3.0.8"""
 import pyxel
 try:
     from js import window
