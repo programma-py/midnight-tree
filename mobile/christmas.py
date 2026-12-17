@@ -1,4 +1,4 @@
-"""ツリーのひみつ  /  Pyxel Cube 3.0.8"""
+"""クリスマスのひみつ  /  Pyxel Cube 3.0.8"""
 import pyxel
 try:
     from js import window
@@ -127,21 +127,24 @@ class Ornament(Node):
 DANCE = 84
 BANG = 342
 BLACKOUT = BANG + 30  # 音が1秒鳴った直後
-LIGHTS_ON = BLACKOUT + 9  # 0.3秒だけ消灯
-RETURN = LIGHTS_ON + 90
-END = RETURN + 123
+DARK_FRAMES = 18  # 消灯時間（30フレームで1秒）
+LIGHTS_ON = BLACKOUT + DARK_FRAMES
+REBUILD = LIGHTS_ON + 18  # 0.6秒間、床に散らばった姿を見せる
+RETURN = REBUILD + 18  # 0.6秒でひとつに戻る
+HOME = RETURN + 60  # 2秒かけてツリーへ戻る
+END = HOME + 30
 CUES = {
     0: (0, "T120 @2 V48 O5 L8 C E G >C2 R4"),
     DANCE: (1, "T224 @2 V46 O5 L8 C E G R A G E R D F A R G4 E4 C E G"
     " >C <B A G E D F E D C4 R4 E G >C R D C <A G F A >D R C4 <G4 A G E C D E F D C2 R2"),
     BANG: (2, "T90 @1 V105 O2 L16 G C <C4"),
-    LIGHTS_ON+38: (3, "T100 @1 V55 O4 L16 G R >C8 R4"),
-    RETURN: (4, "T120 @2 V42 O4 L8 C R E R G R >C R E G >C2 R4"),
+    LIGHTS_ON: (3, "T100 @1 V55 O4 L16 G R >C8 R4"),
+    RETURN: (4, "T160 @2 V42 O4 L8 C R E R G R >C R E G >C2 R4"),
 }
 
 class App:
     def __init__(self):
-        pyxel.init(SIZE,SIZE,title="Midnight Tree",fps=FPS)
+        pyxel.init(SIZE,SIZE,title="クリスマスのひみつ",fps=FPS)
         # Web版ではブラウザのポインターを使い、二重表示を防ぐ
         pyxel.mouse(window is None)
         colors = list(pyxel.colors)+EXTRA
@@ -247,14 +250,14 @@ class App:
         if f>=0:
             yaw,pitch,view = self.initial
             u = ease(f/30)
-            close = ease((f-LIGHTS_ON-10)/45)*(1-ease((f-RETURN)/80))
+            close = ease((f-BLACKOUT)/DARK_FRAMES)*(1-ease((f-REBUILD)/42))
             self.yaw = yaw*(1-u)
             self.pitch = mix(pitch,PITCH,u)
             dance = ease((f-DANCE)/48)*(1-ease((f-BANG+24)/36))
-            self.focus = 51-23*dance-24*close
-            self.focus_z = 37*close
-            self.pitch += 11*dance-9*close
-            self.view = mix(view,VIEW,u)-close*96-12*dance
+            self.focus = 51-23*dance-48*close
+            self.focus_z = 42*close
+            self.pitch += 11*dance+39*close
+            self.view = mix(view,VIEW,u)-close*134-12*dance
             self.camera()
         self.stage.shadows = []
         for i,obj in enumerate(self.items):
@@ -289,20 +292,29 @@ class App:
                         angle = mix(angle,obj.tilt,back)
                         turn = 0
                     else:
-                        # ひとり残って左右を見回し、そっと戻る
+                        # 再点灯時には分解済み。分解モーションを逆再生して組み立てる。
                         pause = ease((f-BANG)/9)
-                        pos = mix(pos,Vec3(0,0,54),pause)
-                        turn = 45*ease((f-LIGHTS_ON-12)/10)-90*ease((f-LIGHTS_ON-35)/14)+45*ease((f-LIGHTS_ON-63)/12)
-                        back = ease((f-RETURN)/98)
-                        pos = mix(pos,obj.home,back)+Vec3(-16*pyxel.sin(back*180),0,0)
-                        angle = mix(angle,-13*ease((f-LIGHTS_ON-51)/15),pause)
-                        angle = mix(angle+5*pyxel.sin(back*720),obj.tilt,back)
+                        pos = mix(pos,Vec3(0,0,43),pause)
+                        angle *= 1-pause
+                        turn = 0
+                        if BLACKOUT <= f < RETURN:
+                            step = max(0,f-REBUILD+1)
+                            turn = -180*(1-ease(step/(RETURN-REBUILD)))
+                            part_frame = round(33*(1-step/(RETURN-REBUILD)))
+                            obj.actor.apply_motion(obj.motions["break_apart"],part_frame)
+                        elif f >= RETURN:
+                            back = ease((f-RETURN)/(HOME-RETURN))
+                            pos = mix(pos,obj.home,back)+Vec3(-16*pyxel.sin(180*back),0,0)
+                            angle = mix(5*pyxel.sin(720*back),obj.tilt,back)
             else:
                 obj.actor.apply_motion(obj.motions["idle"],0)
                 if i==0:
                     angle += 6*pyxel.sin(12*max(f-28,0))
             obj.pose(pos,angle,180+turn,scale)
-            if pos.y < 25:
+            if i == 0 and LIGHTS_ON <= f < REBUILD:
+                for x,z,w in ((0,-10,9),(0,2,10),(-18,-4,7),(18,-4,7),(-11,11,7),(11,11,7)):
+                    self.stage.shadows.append((pos.x-x*scale,pos.z+z*scale,w*scale))
+            elif pos.y < 25:
                 self.stage.shadows.append((pos.x,pos.z,20-pos.y*.5))
         self.root.update()
 
