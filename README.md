@@ -21,8 +21,8 @@ Blockbenchで作った3DモデルをPyxel Cubeで動かす、約20秒のショ�
 
 ## ファイルの見どころ
 
-- [src/christmas.py](mobile/christmas.py) に、舞台の描画、飾りの動き、カメラ、音楽をまとめています。
-- [src/assets](mobile/assets) に、実行時に使う6点のGLBがあります。
+- [src/christmas.py](src/christmas.py) に、舞台の描画、飾りの動き、カメラ、音楽をまとめています。
+- [src/assets](src/assets) に、実行時に使う6点のGLBがあります。
 - [bbmodel](bbmodel) に、Blockbenchで編集できる8点のモデルがあります。床とツリーは参考用で、実行時にはPythonの Stage クラスが描きます。
 - [tools/template.htm](tools/template.htm) はタッチ操作と画面表示のひな型です。
 - [build_web.py](build_web.py) は作品を [docs/index.html](docs/index.html) にまとめます。
@@ -34,7 +34,7 @@ PythonとPyxel 3.0.8を用意し、build_web.py があるフォルダーで実�
 
 ```
 py -m pip install pyxel==3.0.8
-py mobile/christmas.py
+py src/christmas.py
 ```
 
 ## Web版を作り直す
